@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+
+# Synopsis:
+# Runs a student's program once.
+# The program talks to its caller over two named pipes.
+# The caller sets INTEROP_CALLS and INTEROP_REPLIES to the pipes' paths
+# before it starts this script, and the program's library uses them.
+
+# Arguments:
+# $1: path to the folder that holds main.ts
+
+# Output:
+# The program's own output, error output and exit code.
+
+# Example:
+# INTEROP_CALLS=/tmp/calls INTEROP_REPLIES=/tmp/replies ./bin/run-program.sh path/to/folder/
+
+if [ -z "$1" ]; then
+  echo "Requires 1 argument:"
+  echo "1: path to the folder that holds main.ts"
+  echo ""
+  echo "Usage:"
+  echo "  run-program.sh path/to/folder/"
+  exit 1
+fi
+
+cd "$1" || exit 1
+
+# Node runs TypeScript itself, by removing the types as it loads each file.
+exec node main.ts

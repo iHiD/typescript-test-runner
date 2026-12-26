@@ -11,6 +11,7 @@ dev.Dockerfile
 .dockerignore
 /bin/
 !/bin/run.sh
+!/bin/run-program.sh
 !/bin/prepare.sh
 !/bin/compile.cjs
 !/bin/warm-up.sh
