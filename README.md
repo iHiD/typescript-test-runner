@@ -97,6 +97,16 @@ To run a solution's test in the Docker container, do the following:
 1. Open terminal in project's root
 2. Run `./bin/run-in-docker.sh <exercise-slug> <relative-path-to-solution-folder>`
 
+## Running a Program
+
+`./bin/run-program.sh <path-to-program-folder>` runs `main.ts` in that folder once, with the folder as the working directory.
+It is for a program that talks to a caller over two named pipes.
+The caller sets `INTEROP_CALLS` and `INTEROP_REPLIES` to the pipes' paths before it starts the script, and the program's library uses them.
+Node runs the TypeScript itself, by removing the types as it loads each file, so nothing is built and the types are not checked.
+The program's output, error output and exit code are the same as with `node main.ts`.
+
+`test/run-program.test.mjs` stands in for the caller, and runs the program in `test/fixtures/program-maze`.
+
 ## Maintaining
 
 The `package.json` needs to be in-sync with the [`typescript` exercise `package.json`][git-typescript].
