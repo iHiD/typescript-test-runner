@@ -28,10 +28,13 @@ fi
 # the pipe until it closes also reads the program's calls.
 if [ -n "${INTEROP_CALLS:-}" ]; then
     exec 9> "${INTEROP_CALLS}"
-    printf '@launched\ttests.results_per_test\ttests.task_ids\tprograms.stdout\n' >&9
+    printf '@launched\ttests.results_per_test\ttests.task_ids\tprograms.stdout\tprograms.structured_errors\n' >&9
 fi
+
+errors="$(cd "$(dirname "$0")/.." && pwd)/errors/register.mts"
 
 cd "$1" || exit 1
 
 # Node runs TypeScript itself, by removing the types as it loads each file.
-exec node main.ts
+# The errors file sends an error that stops the program to the caller.
+exec node --import "${errors}" main.ts

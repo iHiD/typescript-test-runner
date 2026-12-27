@@ -15,7 +15,7 @@ import { bin, fixtures } from './paths.mjs'
 const runProgram = join(bin, 'run-program.sh')
 const END = '@end'
 const LAUNCHED =
-  '@launched\ttests.results_per_test\ttests.task_ids\tprograms.stdout'
+  '@launched\ttests.results_per_test\ttests.task_ids\tprograms.stdout\tprograms.structured_errors'
 
 if (!process.features.typescript) {
   shelljs.echo('run-program > skipped, because this Node cannot run TypeScript')
@@ -147,11 +147,100 @@ shelljs.echo('run-program > a syntax error')
   const dir = copyOf('program-maze')
   writeFileSync(join(dir, 'main.ts'), 'const steps: number = \n')
   const result = await run(dir, () => 'ok')
+  const error = result.calls[1]?.split('\t') ?? []
 
+  assert(result.calls.length === 2, 'the program makes no calls')
   assert(
-    result.calls.join('|') === LAUNCHED,
-    'the program makes no calls after the features'
+    error.slice(0, 7).join('|') ===
+      '@error_raised|syntax|1|SyntaxError|Expression expected|file|main.ts',
+    'the error is sent with its kind, line, type and message'
+  )
+  assert(
+    error[7] === 'raw' && error[8].startsWith('main.ts:1\\n'),
+    'the raw text starts with the place, without the folder'
   )
   assert(result.stderr.includes('SyntaxError'), 'the error is printed')
   assert(result.code === 1, 'the exit code is 1')
+}
+
+shelljs.echo('run-program > an error two calls deep')
+{
+  const dir = copyOf('program-maze')
+  writeFileSync(
+    join(dir, 'main.ts'),
+    [
+      "import { move } from './maze.ts'",
+      '',
+      'function stepsLeft(walked: number[]): number {',
+      '  return walked[3].valueOf()',
+      '}',
+      '',
+      'function walk(): void {',
+      '  move()',
+      '  stepsLeft([1, 2])',
+      '}',
+      '',
+      'walk()',
+      '',
+    ].join('\n')
+  )
+  const result = await run(dir, () => 'ok')
+  const error = result.calls[3]?.split('\t') ?? []
+
+  assert(
+    result.calls.slice(0, 3).join('|') ===
+      [LAUNCHED, 'program_started\t0', 'move\t8'].join('|'),
+    'the calls before the error arrive'
+  )
+  assert(
+    error.slice(0, 9).join('|') ===
+      "@error_raised|runtime|4|TypeError|Cannot read properties of undefined (reading 'valueOf')|file|main.ts|start_column|20",
+    'the error is sent with its line, type, message and column'
+  )
+  assert(
+    error[9] === 'raw' &&
+      error[10].includes('at stepsLeft (main.ts:4:20)') &&
+      !error[10].includes('node:'),
+    "the raw text has the stack in main.ts, without Node's own frames"
+  )
+  assert(
+    result.calls.slice(4).join('|') ===
+      [
+        '@error_frame_added\t4\tmain.ts\tstepsLeft',
+        '@error_frame_added\t9\tmain.ts\twalk',
+        '@error_frame_added\t12\tmain.ts\t',
+      ].join('|'),
+    'a frame follows for each place in main.ts, innermost first'
+  )
+  assert(result.code === 1, 'the exit code is 1')
+}
+
+shelljs.echo('run-program > a value thrown that is not an Error')
+{
+  const dir = copyOf('program-maze')
+  writeFileSync(join(dir, 'main.ts'), "throw 'stuck'\n")
+  const result = await run(dir, () => 'ok')
+
+  assert(
+    result.calls[1] ===
+      '@error_raised\truntime\t\t\tstuck\tfile\tmain.ts\traw\tUncaught stuck',
+    'the error is sent with no line or type'
+  )
+}
+
+shelljs.echo('run-program > a failed call and an exit send no error')
+{
+  const failed = await run(copyOf('program-maze'), (name) =>
+    name === 'move' ? 'error\tYou walked into a wall.' : 'ok\ttrue'
+  )
+  const dir = mkdtempSync(join(tmpdir(), 'program-'))
+  writeFileSync(join(dir, 'main.ts'), 'process.exit(7)\n')
+  const exited = await run(dir, () => 'ok')
+
+  assert(
+    ![...failed.calls, ...exited.calls].some((call) =>
+      call.startsWith('@error')
+    ),
+    'no error is sent'
+  )
 }
