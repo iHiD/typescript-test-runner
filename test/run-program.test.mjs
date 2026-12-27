@@ -15,7 +15,7 @@ import { bin, fixtures } from './paths.mjs'
 const runProgram = join(bin, 'run-program.sh')
 const END = '@end'
 const LAUNCHED =
-  '@launched\ttests.results_per_test\ttests.task_ids\tprograms.stdout'
+  '@launched\ttests.results_per_test\ttests.task_ids\tprograms.stdout\tprograms.stdout_per_line'
 
 if (!process.features.typescript) {
   shelljs.echo('run-program > skipped, because this Node cannot run TypeScript')
@@ -113,14 +113,43 @@ shelljs.echo('run-program > calls and replies')
         'move\t6',
         'can_move\t5',
         'turn_left\t10',
+        '@stdout_written\t11\tMoved 2 times.\\n',
       ].join('|'),
-    'each call arrives with the line that made it'
+    'each call and print arrives with the line that made it'
   )
   assert(
-    result.stdout === 'Moved 2 times.\n',
-    'the replies reach the program, and its output comes back'
+    result.stdout === '',
+    'the replies reach the program, and its print goes to the pipe'
   )
   assert(result.code === 0, 'the exit code is 0')
+}
+
+shelljs.echo('run-program > prints')
+{
+  const result = await run(copyOf('program-output'), () => 'ok')
+
+  assert(
+    result.calls.join('|') ===
+      [
+        LAUNCHED,
+        'program_started\t0',
+        '@stdout_written\t9\tstart\\n',
+        '@stdout_written\t5\twalking\\n',
+        'move\t6',
+        '@stdout_written\t11\ta\\tb 1\\n',
+        'turn_left\t11',
+        '@stdout_written\t11\tc\\\\1\\n',
+      ].join('|'),
+    'each print arrives whole and in order, with the line that printed it'
+  )
+  assert(
+    result.stdout === 'from a subprocess\n',
+    "a subprocess's output still goes to the program's output"
+  )
+  assert(
+    result.stderr.includes('to the error output'),
+    'console.error still goes to the error output'
+  )
 }
 
 shelljs.echo('run-program > a call that fails')
