@@ -105,7 +105,39 @@ The caller sets `INTEROP_CALLS` and `INTEROP_REPLIES` to the pipes' paths before
 Node runs the TypeScript itself, by removing the types as it loads each file, so nothing is built and the types are not checked.
 The program's output, error output and exit code are the same as with `node main.ts`.
 
-`bin/run-program.sh` starts by sending one line on the calls pipe, which names the runner's features: `@launched`, then `tests.results_per_test`, `tests.task_ids` and `programs.stdout`, separated by tabs.
+`bin/run-program.sh` starts by sending one line on the calls pipe, which names the runner's features: `@launched`, then `tests.results_per_test`, `tests.task_ids`, `programs.stdout` and `programs.structured_errors`, separated by tabs.
+
+### Errors (`programs.structured_errors`)
+
+`bin/run-program.sh` passes `errors/register.mts` to Node's `--import`.
+When the program stops with an error that nothing catches, the file sends an `error_raised` event on the calls pipe.
+Node still prints the error to the error output, and the program exits with code 1.
+The event's fields are the kind, the line of `main.ts`, the error's `name` as the type, and its message.
+After those come pairs of a name and a value:
+
+| Name   | Sent for    | Value                                                                    |
+| ------ | ----------- | ------------------------------------------------------------------------ |
+| `file` | Every error | `main.ts`                                                                |
+| `raw`  | Every error | The error's stack, without the folder the program is in or Node's frames |
+
+- The kind is `syntax` when Node can't read `main.ts`, as when removing the types fails, and `runtime` for any other error.
+  Node reads the whole file before it runs any of it, so a program with a syntax error makes no calls.
+- After a runtime error, an `error_frame_added` event follows for each place in `main.ts` in the stack, innermost first.
+  Its fields are the line, the file and the function, which is empty at the top level.
+- If the program throws a value that isn't an `Error`, the event has no line and no type.
+
+```
+@error_raised	syntax	5	SyntaxError	Expression expected	file	main.ts	raw	main.ts:5\n  move(\n}\n^\n\nSyntaxError [ERR_INVALID_TYPESCRIPT_SYNTAX]: Expression expected
+```
+
+```
+@error_raised	runtime	4	TypeError	Cannot read properties of undefined (reading 'valueOf')	file	main.ts	raw	TypeError: ...
+@error_frame_added	4	main.ts	stepsLeft
+@error_frame_added	9	main.ts	walk
+@error_frame_added	12	main.ts
+```
+
+A program that calls `process.exit`, or that the library stops after a failed call, sends no error.
 
 `test/run-program.test.mjs` stands in for the caller, and runs the program in `test/fixtures/program-maze`.
 
