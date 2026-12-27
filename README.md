@@ -105,6 +105,8 @@ The caller sets `INTEROP_CALLS` and `INTEROP_REPLIES` to the pipes' paths before
 Node runs the TypeScript itself, by removing the types as it loads each file, so nothing is built and the types are not checked.
 The program's output, error output and exit code are the same as with `node main.ts`.
 
+`bin/run-program.sh` starts by sending one line on the calls pipe, which names the runner's features: `@launched`, then `tests.results_per_test`, `tests.task_ids` and `programs.stdout`, separated by tabs.
+
 `test/run-program.test.mjs` stands in for the caller, and runs the program in `test/fixtures/program-maze`.
 
 ## Maintaining
