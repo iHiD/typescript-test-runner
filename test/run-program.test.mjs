@@ -193,14 +193,14 @@ shelljs.echo('run-program > an error two calls deep')
     'the calls before the error arrive'
   )
   assert(
-    error.slice(0, 9).join('|') ===
-      "@error_raised|runtime|4|TypeError|Cannot read properties of undefined (reading 'valueOf')|file|main.ts|start_column|20",
-    'the error is sent with its line, type, message and column'
+    error.slice(0, 7).join('|') ===
+      "@error_raised|runtime|4|TypeError|Cannot read properties of undefined (reading 'valueOf')|file|main.ts",
+    'the error is sent with its line, type and message'
   )
   assert(
-    error[9] === 'raw' &&
-      error[10].includes('at stepsLeft (main.ts:4:20)') &&
-      !error[10].includes('node:'),
+    error[7] === 'raw' &&
+      error[8].includes('at stepsLeft (main.ts:4:20)') &&
+      !error[8].includes('node:'),
     "the raw text has the stack in main.ts, without Node's own frames"
   )
   assert(

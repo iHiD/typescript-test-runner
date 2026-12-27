@@ -115,11 +115,10 @@ Node still prints the error to the error output, and the program exits with code
 The event's fields are the kind, the line of `main.ts`, the error's `name` as the type, and its message.
 After those come pairs of a name and a value:
 
-| Name           | Sent for                                  | Value                                                                    |
-| -------------- | ----------------------------------------- | ------------------------------------------------------------------------ |
-| `file`         | Every error                               | `main.ts`                                                                |
-| `start_column` | A runtime error with a place in `main.ts` | The column in the innermost frame of `main.ts`, counted from 1           |
-| `raw`          | Every error                               | The error's stack, without the folder the program is in or Node's frames |
+| Name   | Sent for    | Value                                                                    |
+| ------ | ----------- | ------------------------------------------------------------------------ |
+| `file` | Every error | `main.ts`                                                                |
+| `raw`  | Every error | The error's stack, without the folder the program is in or Node's frames |
 
 - The kind is `syntax` when Node can't read `main.ts`, as when removing the types fails, and `runtime` for any other error.
   Node reads the whole file before it runs any of it, so a program with a syntax error makes no calls.
@@ -132,7 +131,7 @@ After those come pairs of a name and a value:
 ```
 
 ```
-@error_raised	runtime	4	TypeError	Cannot read properties of undefined (reading 'valueOf')	file	main.ts	start_column	20	raw	TypeError: ...
+@error_raised	runtime	4	TypeError	Cannot read properties of undefined (reading 'valueOf')	file	main.ts	raw	TypeError: ...
 @error_frame_added	4	main.ts	stepsLeft
 @error_frame_added	9	main.ts	walk
 @error_frame_added	12	main.ts

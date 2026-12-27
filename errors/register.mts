@@ -11,7 +11,7 @@ const FILE = 'main.ts'
 const calls = process.env.INTEROP_CALLS
 const path = process.argv[1] && resolve(process.argv[1])
 
-type Place = { line: number; column: number; name: string }
+type Place = { line: number; name: string }
 
 function escape(field: string | number): string {
   return String(field)
@@ -36,7 +36,7 @@ function places(stack: string, where: string[]): Place[] {
       .replace(/^(async |new )/, '')
       .replace(/^Object\./, '')
       .replace(/^<anonymous>$/, '')
-    found.push({ line: Number(frame[3]), column: Number(frame[4]), name })
+    found.push({ line: Number(frame[3]), name })
   }
   return found
 }
@@ -83,7 +83,6 @@ function report(error: unknown) {
   }
 
   const found = places(stack, where)
-  const details = found.length > 0 ? ['start_column', found[0].column] : []
   const message = thrown ? thrown.message : String(error)
   const text = thrown ? raw(stack, folder) : `Uncaught ${message}`
   send(
@@ -95,7 +94,6 @@ function report(error: unknown) {
     message,
     'file',
     FILE,
-    ...details,
     'raw',
     text
   )
