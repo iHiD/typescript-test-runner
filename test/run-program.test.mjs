@@ -15,7 +15,7 @@ import { bin, fixtures } from './paths.mjs'
 const runProgram = join(bin, 'run-program.sh')
 const END = '@end'
 const LAUNCHED =
-  '@launched\ttests.results_per_test\ttests.task_ids\tprograms.stdout'
+  '@launched\ttests.results_per_test\ttests.task_ids\tprograms.stdout\tprograms.executed_lines'
 
 if (!process.features.typescript) {
   shelljs.echo('run-program > skipped, because this Node cannot run TypeScript')
@@ -107,18 +107,70 @@ shelljs.echo('run-program > calls and replies')
       [
         LAUNCHED,
         'program_started\t0',
+        '@line_started\t3',
+        '@variable_changed\t3\tsteps\t0',
+        '@line_started\t5',
         'can_move\t5',
+        '@line_started\t6',
         'move\t6',
+        '@line_started\t7',
+        '@variable_changed\t7\tsteps\t1',
+        '@line_started\t5',
         'can_move\t5',
+        '@line_started\t6',
         'move\t6',
+        '@line_started\t7',
+        '@variable_changed\t7\tsteps\t2',
+        '@line_started\t5',
         'can_move\t5',
+        '@line_started\t10',
         'turn_left\t10',
+        '@line_started\t11',
       ].join('|'),
-    'each call arrives with the line that made it'
+    'each call and line arrives in order, with the line that made it'
   )
   assert(
     result.stdout === 'Moved 2 times.\n',
     'the replies reach the program, and its output comes back'
+  )
+  assert(result.code === 0, 'the exit code is 0')
+}
+
+shelljs.echo('run-program > lines and the variables they change')
+{
+  const result = await run(copyOf('program-lines'), () => 'ok')
+
+  assert(
+    result.calls.join('|') ===
+      [
+        LAUNCHED,
+        '@line_started\t17',
+        '@variable_changed\t17\trobot\t{position: 0}',
+        '@line_started\t18',
+        '@line_started\t6',
+        '@variable_changed\t6\tsteps\t2',
+        '@variable_changed\t6\ttaken\t0',
+        '@line_started\t7',
+        '@variable_changed\t7\ti\t0',
+        '@line_started\t8',
+        '@variable_changed\t8\ttaken\t1',
+        '@line_started\t7',
+        '@variable_changed\t7\ti\t1',
+        '@line_started\t8',
+        '@variable_changed\t8\ttaken\t2',
+        '@line_started\t7',
+        '@variable_changed\t7\ti\t2',
+        '@line_started\t10',
+        '@variable_changed\t18\tfar\t20',
+        '@line_started\t19',
+        '@line_started\t14',
+        '@variable_changed\t14\trobot\t{position: 0}',
+        '@variable_changed\t14\trobot\t{position: 1}',
+        '@variable_changed\t19\trobot\t{position: 1}',
+        '@line_started\t20',
+        '@variable_changed\t20\tlabel\t"a\\\\tb"',
+      ].join('|'),
+    'a change arrives before the next line, and a function call returns into its line'
   )
   assert(result.code === 0, 'the exit code is 0')
 }
