@@ -14,6 +14,8 @@ import { bin, fixtures } from './paths.mjs'
 
 const runProgram = join(bin, 'run-program.sh')
 const END = '@end'
+const LAUNCHED =
+  '@launched\ttests.results_per_test\ttests.task_ids\tprograms.stdout'
 
 if (!process.features.typescript) {
   shelljs.echo('run-program > skipped, because this Node cannot run TypeScript')
@@ -71,7 +73,9 @@ function run(dir, reply) {
           return
         }
         received.push(line)
-        replies.write(`${reply(line.split('\t')[0])}\n`)
+        if (!line.startsWith('@')) {
+          replies.write(`${reply(line.split('\t')[0])}\n`)
+        }
       }
     })
   })
@@ -101,6 +105,7 @@ shelljs.echo('run-program > calls and replies')
   assert(
     result.calls.join('|') ===
       [
+        LAUNCHED,
         'program_started\t0',
         'can_move\t5',
         'move\t6',
@@ -143,7 +148,10 @@ shelljs.echo('run-program > a syntax error')
   writeFileSync(join(dir, 'main.ts'), 'const steps: number = \n')
   const result = await run(dir, () => 'ok')
 
-  assert(result.calls.length === 0, 'the program makes no calls')
+  assert(
+    result.calls.join('|') === LAUNCHED,
+    'the program makes no calls after the features'
+  )
   assert(result.stderr.includes('SyntaxError'), 'the error is printed')
   assert(result.code === 1, 'the exit code is 1')
 }
