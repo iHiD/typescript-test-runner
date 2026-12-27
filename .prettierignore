@@ -12,3 +12,5 @@
 /.github/workflows/sync-labels.yml
 /CODE_OF_CONDUCT.md
 /LICENSE
+
+/trace/worlds

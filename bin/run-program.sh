@@ -11,6 +11,8 @@
 
 # Output:
 # The program's own output, error output and exit code.
+# The program also sends "line_started" for each line of main.ts that it runs,
+# and "variable_changed" for each variable a line changes, on the calls pipe.
 
 # Example:
 # INTEROP_CALLS=/tmp/calls INTEROP_REPLIES=/tmp/replies ./bin/run-program.sh path/to/folder/
@@ -28,10 +30,16 @@ fi
 # the pipe until it closes also reads the program's calls.
 if [ -n "${INTEROP_CALLS:-}" ]; then
     exec 9> "${INTEROP_CALLS}"
-    printf '@launched\ttests.results_per_test\ttests.task_ids\tprograms.stdout\n' >&9
+    printf '@launched\ttests.results_per_test\ttests.task_ids\tprograms.stdout\tprograms.executed_lines\n' >&9
 fi
+
+trace="$(cd "$(dirname "$0")/.." && pwd)/trace/register.mts"
 
 cd "$1" || exit 1
 
 # Node runs TypeScript itself, by removing the types as it loads each file.
-exec node main.ts
+# The trace rewrites main.ts as Node loads it, so that it reports each line it
+# runs (see docs/programs/executed_lines.md). The trace calls Node's
+# stripTypeScriptTypes, and Node would print a warning to the student that it
+# is experimental, so experimental warnings are turned off.
+exec node --disable-warning=ExperimentalWarning --import "${trace}" main.ts

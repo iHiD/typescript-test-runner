@@ -105,7 +105,9 @@ The caller sets `INTEROP_CALLS` and `INTEROP_REPLIES` to the pipes' paths before
 Node runs the TypeScript itself, by removing the types as it loads each file, so nothing is built and the types are not checked.
 The program's output, error output and exit code are the same as with `node main.ts`.
 
-`bin/run-program.sh` starts by sending one line on the calls pipe, which names the runner's features: `@launched`, then `tests.results_per_test`, `tests.task_ids` and `programs.stdout`, separated by tabs.
+`bin/run-program.sh` starts by sending one line on the calls pipe, which names the runner's features: `@launched`, then `tests.results_per_test`, `tests.task_ids`, `programs.stdout` and `programs.executed_lines`, separated by tabs.
+With `programs.executed_lines`, the program sends a `line_started` event for each line of `main.ts` as it runs, and a `variable_changed` event for each variable that a line changed.
+Read [docs/programs/executed_lines.md](docs/programs/executed_lines.md) for the events and how the trace works.
 
 `test/run-program.test.mjs` stands in for the caller, and runs the program in `test/fixtures/program-maze`.
 
