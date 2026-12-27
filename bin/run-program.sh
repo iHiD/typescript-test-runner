@@ -28,10 +28,13 @@ fi
 # the pipe until it closes also reads the program's calls.
 if [ -n "${INTEROP_CALLS:-}" ]; then
     exec 9> "${INTEROP_CALLS}"
-    printf '@launched\ttests.results_per_test\ttests.task_ids\tprograms.stdout\n' >&9
+    printf '@launched\ttests.results_per_test\ttests.task_ids\tprograms.stdout\tprograms.stdout_per_line\n' >&9
 fi
+
+stdout_per_line="$(cd "$(dirname "$0")/.." && pwd)/stdout/stdout-per-line.mjs"
 
 cd "$1" || exit 1
 
 # Node runs TypeScript itself, by removing the types as it loads each file.
-exec node main.ts
+# stdout/stdout-per-line.mjs sends each print to the caller with its line.
+exec node --import "${stdout_per_line}" main.ts
