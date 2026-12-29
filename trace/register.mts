@@ -8,6 +8,7 @@ import { pathToFileURL } from 'node:url'
 import { Session } from './pipe.mts'
 import { HOOK, instrument } from './worlds/instrument.mts'
 import { Tracer } from './worlds/tracer.mts'
+import { sourceMap } from './source-map.mts'
 
 const calls = process.env.INTEROP_CALLS
 const main = process.argv[1] && pathToFileURL(resolve(process.argv[1])).href
@@ -32,7 +33,10 @@ if (calls && main) {
       }
       const instrumented = instrument(code)
       if ('problem' in instrumented) return loaded
-      return { format: 'module', source: instrumented.code, shortCircuit: true }
+      // bin/run-program.sh turns on source maps, so errors give main.ts's columns.
+      const map = sourceMap(code, instrumented.insertions, String(loaded.source), url)
+      const comment = `\n//# sourceMappingURL=data:application/json;base64,${Buffer.from(JSON.stringify(map)).toString('base64')}\n`
+      return { format: 'module', source: instrumented.code + comment, shortCircuit: true }
     },
   })
 }

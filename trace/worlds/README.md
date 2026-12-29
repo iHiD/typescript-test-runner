@@ -10,5 +10,6 @@ The copies differ from the originals in these ways, so that Node can run them wi
 - `instrument.mts` reads the program as a module, and reports no line for an `import`.
 - `tracer.mts` imports `Session` from `../pipe.mts`, which sends the events on the calls pipe.
 - `tracer.mts` declares its fields in the class body, because Node can't remove a constructor's parameter properties.
+- `instrument.mts` also returns its insertions, from which `../source-map.mts` builds the source map.
 
 Formatting is left as in the worlds repo, so that a diff against the originals shows only these changes.

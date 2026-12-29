@@ -17,7 +17,7 @@ export interface SyntaxProblem {
   column: number;
 }
 
-export type Instrumented = { code: string } | { problem: SyntaxProblem };
+export type Instrumented = { code: string; insertions: { at: number; text: string }[] } | { problem: SyntaxProblem };
 
 type Tree = AcornNode & { [key: string]: any };
 
@@ -272,7 +272,7 @@ export function instrument(code: string): Instrumented {
     result += code.slice(from, at) + text;
     from = at;
   }
-  return { code: result + code.slice(from) };
+  return { code: result + code.slice(from), insertions };
 }
 
 function children(node: Tree): Tree[] {
