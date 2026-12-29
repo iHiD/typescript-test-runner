@@ -30,10 +30,11 @@ fi
 # the pipe until it closes also reads the program's calls.
 if [ -n "${INTEROP_CALLS:-}" ]; then
     exec 9> "${INTEROP_CALLS}"
-    printf '@launched\ttests.results_per_test\ttests.task_ids\tprograms.stdout\tprograms.executed_lines\n' >&9
+    printf '@launched\ttests.results_per_test\ttests.task_ids\tprograms.stdout\tprograms.executed_lines\tprograms.stdout_per_line\n' >&9
 fi
 
 trace="$(cd "$(dirname "$0")/.." && pwd)/trace/register.mts"
+stdout_per_line="$(cd "$(dirname "$0")/.." && pwd)/stdout/stdout-per-line.mjs"
 
 cd "$1" || exit 1
 
@@ -42,4 +43,5 @@ cd "$1" || exit 1
 # runs (see docs/programs/executed_lines.md). The trace calls Node's
 # stripTypeScriptTypes, and Node would print a warning to the student that it
 # is experimental, so experimental warnings are turned off.
-exec node --disable-warning=ExperimentalWarning --import "${trace}" main.ts
+# stdout/stdout-per-line.mjs sends each print to the caller with its line.
+exec node --disable-warning=ExperimentalWarning --import "${stdout_per_line}" --import "${trace}" main.ts

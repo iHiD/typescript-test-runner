@@ -105,11 +105,31 @@ The caller sets `INTEROP_CALLS` and `INTEROP_REPLIES` to the pipes' paths before
 Node runs the TypeScript itself, by removing the types as it loads each file, so nothing is built and the types are not checked.
 The program's output, error output and exit code are the same as with `node main.ts`.
 
-`bin/run-program.sh` starts by sending one line on the calls pipe, which names the runner's features: `@launched`, then `tests.results_per_test`, `tests.task_ids`, `programs.stdout` and `programs.executed_lines`, separated by tabs.
+`bin/run-program.sh` starts by sending one line on the calls pipe, which names the runner's features: `@launched`, then `tests.results_per_test`, `tests.task_ids`, `programs.stdout`, `programs.executed_lines` and `programs.stdout_per_line`, separated by tabs.
 With `programs.executed_lines`, the program sends a `line_started` event for each line of `main.ts` as it runs, and a `variable_changed` event for each variable that a line changed.
 Read [docs/programs/executed_lines.md](docs/programs/executed_lines.md) for the events and how the trace works.
 
 `test/run-program.test.mjs` stands in for the caller, and runs the program in `test/fixtures/program-maze`.
+
+### Output (`programs.stdout_per_line`)
+
+Each `console.log`, and each write to `process.stdout`, reaches the caller as a `stdout_written` event on the calls pipe, in order with the world's calls.
+The event's fields are the line of `main.ts` that printed and the text.
+A print from inside a function names the line in the function, and a print from another file names the line in `main.ts` that led there.
+The text goes to the pipe in place of the program's output.
+
+```
+@stdout_written	9	start\n
+@stdout_written	5	walking\n
+move	6
+@stdout_written	11	a\tb 1\n
+turn_left	11
+@stdout_written	11	c\\1\n
+```
+
+`bin/run-program.sh` loads `stdout/stdout-per-line.mjs` with `node --import`, and it puts its own function in place of `process.stdout.write`.
+It finds the line in the stack that V8 records for a new `Error`.
+`console.error` still goes to the error output, and a subprocess's output still goes to the program's output.
 
 ## Maintaining
 
